@@ -59,7 +59,7 @@
     .field-example { margin: 4px 0 0; color: #68717c; font-size: 13px; }
     #previewPage { display: none; max-width: 900px; margin: 0 auto; }
     #previewPage h2 { text-align: center; font-size: 20px; }
-    #previewFrame { display: block; width: 100%; min-height: 85vh; border: 1px solid #ccc; background: #fff; }
+    #previewImage { display: block; width: 100%; border: 1px solid #ccc; background: #fff; }
     .preview-actions { display: flex; gap: 10px; flex-wrap: wrap; }
     .preview-actions button { flex: 1 1 200px; }
     .preview-note { color: #555; font-size: 14px; }
@@ -108,13 +108,13 @@
   </div>
 </div>
 
-<footer id="appFooter">版權所有Ⓒ巨祥科技有限公司</footer>
+<footer id="appFooter">©2026 巨祥科技有限公司。版權所有，未經授權禁止轉載或使用本網站內容。</footer>
 
 <section id="previewPage" aria-label="完整文件預覽">
   <h2>請檢查完整文件</h2>
   <p class="preview-note">請確認公司、個人資料、條款及簽名。確認無誤後再送出，系統才會存入 Google 雲端硬碟與原試算表。</p>
-  <iframe id="previewFrame" title="勞工進場安全衛生承諾書完整文件"></iframe>
-  <div class="preview-actions"><button type="button" class="btn" style="background:#6c757d;" onclick="backToForm()">返回修改</button><button type="button" class="btn btn-blue" onclick="printPreview()">列印預覽</button><button type="button" id="sendButton" class="btn" onclick="submitFinal()" disabled>後端設定中，暫停送出</button></div>
+  <img id="previewImage" alt="勞工進場安全衛生承諾書完整文件">
+  <div class="preview-actions"><button type="button" class="btn" style="background:#6c757d;" onclick="backToForm()">返回修改</button><button type="button" class="btn btn-blue" onclick="downloadPreview()">下載 PDF 預覽</button><button type="button" id="sendButton" class="btn" onclick="submitFinal()" disabled>後端設定中，暫停送出</button></div>
 </section>
 
 <form id="deliveryForm" method="post" action="https://script.google.com/macros/s/AKfycbzdI_jWqkI0Et6LM7mOENB-x103wCNvtXuN4iZ9334WjgV_MSzTgmkMD4XtdDzeH8da/exec" style="display:none;"><input type="hidden" name="payload" id="deliveryPayload"></form>
@@ -164,6 +164,7 @@
   </div>
 </div>
 
+<script src="pledge-pdf.js"></script>
 <script>
   // ==========================================
   // LINE 瀏覽器偵測防呆機制
@@ -213,6 +214,7 @@
   let signatureDataURL = "";
   let signatureDrawn = false;
   let preparedData = null;
+  let preparedPdf = null;
   const SUBMISSION_ENABLED = false;
 
   function toggleOtherCompany() {
@@ -253,7 +255,7 @@
     closeSignature();
   }
 
-  function preparePrint() {
+  async function preparePrint() {
     const companyChoice = document.getElementById('company').value;
     const company = companyChoice === 'other' ? document.getElementById('otherCompany').value.trim() : companyChoice;
     if(!company || !document.getElementById('jobTitle').value.trim() || !document.getElementById('name').value.trim() || !document.getElementById('idNumber').value.trim() || !document.getElementById('birthday').value || !document.getElementById('phone').checkValidity() || !document.getElementById('phone').value || !signatureDataURL) {
@@ -272,8 +274,15 @@
       signature: signatureDataURL,
       accepted: true
     };
-    preparedData = formData;
-    document.getElementById('previewFrame').srcdoc = generatePDF(formData);
+    try {
+      const result = await createPledgePDF(formData, canvas);
+      preparedData = formData;
+      preparedPdf = result.blob;
+      document.getElementById('previewImage').src = result.preview;
+    } catch (error) {
+      alert(error.message || 'PDF 預覽產生失敗，請重試。');
+      return;
+    }
     document.getElementById('mainApp').style.display = 'none';
     document.getElementById('appFooter').style.display = 'none';
     document.getElementById('previewPage').style.display = 'block';
@@ -287,16 +296,29 @@
     window.scrollTo(0, 0);
   }
 
-  function printPreview() { document.getElementById('previewFrame').contentWindow.print(); }
+  function downloadPreview() {
+    if (!preparedPdf) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(preparedPdf);
+    link.download = `${preparedData.name}勞工進場職業安全衛生管理承諾書.pdf`;
+    document.body.appendChild(link);
+    link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }
 
   function submitFinal() {
     if (!SUBMISSION_ENABLED) { alert('後端設定中，目前暫停送出。'); return; }
-    if (!preparedData) return;
+    if (!preparedData || !preparedPdf) return;
     const button = document.getElementById('sendButton');
     button.disabled = true;
     button.textContent = '送出中…';
-    document.getElementById('deliveryPayload').value = JSON.stringify(preparedData);
-    document.getElementById('deliveryForm').submit();
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.getElementById('deliveryPayload').value = JSON.stringify({...preparedData, pdf: reader.result});
+      document.getElementById('deliveryForm').submit();
+    };
+    reader.onerror = () => { button.disabled = false; button.textContent = '確認無誤，送出並存檔'; alert('PDF 讀取失敗，請重試。'); };
+    reader.readAsDataURL(preparedPdf);
   }
 
   function escapeHTML(value) {
