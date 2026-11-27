@@ -114,7 +114,7 @@
   <h2>請檢查完整文件</h2>
   <p class="preview-note">請確認公司、個人資料、條款及簽名。確認無誤後再送出，系統才會存入 Google 雲端硬碟與原試算表。</p>
   <iframe id="previewFrame" title="勞工進場安全衛生承諾書完整文件"></iframe>
-  <div class="preview-actions"><button type="button" class="btn" style="background:#6c757d;" onclick="backToForm()">返回修改</button><button type="button" class="btn btn-blue" onclick="printPreview()">列印預覽</button><button type="button" id="sendButton" class="btn" onclick="submitFinal()">確認無誤，送出並存檔</button></div>
+  <div class="preview-actions"><button type="button" class="btn" style="background:#6c757d;" onclick="backToForm()">返回修改</button><button type="button" class="btn btn-blue" onclick="printPreview()">列印預覽</button><button type="button" id="sendButton" class="btn" onclick="submitFinal()" disabled>後端設定中，暫停送出</button></div>
 </section>
 
 <form id="deliveryForm" method="post" action="https://script.google.com/macros/s/AKfycbzdI_jWqkI0Et6LM7mOENB-x103wCNvtXuN4iZ9334WjgV_MSzTgmkMD4XtdDzeH8da/exec" style="display:none;"><input type="hidden" name="payload" id="deliveryPayload"></form>
@@ -213,6 +213,7 @@
   let signatureDataURL = "";
   let signatureDrawn = false;
   let preparedData = null;
+  const SUBMISSION_ENABLED = false;
 
   function toggleOtherCompany() {
     const other = document.getElementById('company').value === 'other';
@@ -289,6 +290,7 @@
   function printPreview() { document.getElementById('previewFrame').contentWindow.print(); }
 
   function submitFinal() {
+    if (!SUBMISSION_ENABLED) { alert('後端設定中，目前暫停送出。'); return; }
     if (!preparedData) return;
     const button = document.getElementById('sendButton');
     button.disabled = true;
