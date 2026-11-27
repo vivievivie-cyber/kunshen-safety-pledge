@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <title>勞工進場職業安全衛生管理承諾書</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <style>
+    /* ========== 手機填寫畫面樣式 ========== */
+    body { font-family: "Helvetica Neue", Helvetica, Arial, "微軟正黑體", sans-serif; background-color: #f4f4f9; margin: 0; padding: 15px; }
+    .form-container { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 600px; margin: 0 auto; }
+    .form-container h2 { text-align: center; color: #333; font-size: 20px;}
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; font-weight: bold; color: #444;}
+    input[type="text"], input[type="tel"], input[type="date"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 16px; }
+    
+    .segmented-control { display: flex; width: 100%; border: 1px solid #007bff; border-radius: 5px; overflow: hidden; }
+    .segmented-control input[type="radio"] { display: none; }
+    .segmented-control label { flex: 1; text-align: center; padding: 10px; margin: 0; background: #fff; color: #007bff; cursor: pointer; transition: 0.3s; border-right: 1px solid #007bff; }
+    .segmented-control label:last-child { border-right: none; }
+    .segmented-control input[type="radio"]:checked + label { background: #007bff; color: #fff; }
+
+    .signature-area { text-align: right; margin-top: 30px; }
+    #signaturePreview { border-bottom: 1px solid #000; display: inline-block; width: 150px; height: 75px; background: #eee; }
+    .btn { padding: 12px 20px; background: #28a745; color: #fff; border: none; border-radius: 5px; font-size: 18px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 20px; }
+    .btn-blue { background: #007bff; }
+    .btn-sign { background: #ffc107; color: #333; width: auto; font-size: 16px;}
+
+    /* ========== 條文閱讀大視窗 ========== */
+    #termsModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; flex-direction: column; align-items: center; justify-content: center; padding: 15px; box-sizing: border-box; }
+    .terms-modal-container { background: #fff; width: 100%; max-width: 600px; height: 85vh; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+    .terms-modal-header { padding: 15px; background: #007bff; color: #fff; text-align: center; font-weight: bold; font-size: 18px; letter-spacing: 1px; }
+    .terms-modal-body { padding: 20px; overflow-y: scroll; flex-grow: 1; font-size: 15px; line-height: 1.6; color: #333; }
+    .terms-modal-footer { padding: 15px; border-top: 1px solid #ddd; text-align: center; background: #f9f9f9; }
+    
+    .warning-box { color: #d9534f; background-color: #fdf2f2; border: 1px dashed #d9534f; padding: 15px; border-radius: 5px; margin-top: 20px; font-size: 14px; line-height: 1.6; }
+    .warning-box h4 { margin-top: 0; margin-bottom: 10px; color: #c9302c; font-weight: bold;}
+    .warning-box p { margin: 5px 0; }
+    #btnAgreeTerms { padding: 15px 20px; background: #ccc; color: #fff; border: none; border-radius: 5px; font-size: 18px; font-weight: bold; width: 100%; transition: 0.3s; }
+    #btnAgreeTerms:not([disabled]) { cursor: pointer; background: #28a745; }
+
+    /* ========== 簽名彈出視窗 ========== */
+    #signatureModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 3000; flex-direction: column; align-items: center; justify-content: center; }
+    canvas { background: #fff; border-radius: 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+    .modal-btns { margin-top: 20px; display: flex; gap: 15px; }
+    .modal-btns button { padding: 12px 25px; font-size: 16px; border-radius: 5px; border: none; cursor: pointer; font-weight: bold;}
+    footer { text-align: center; font-size: 12px; color: #777; margin-top: 30px; padding-bottom: 20px; }
+
+    /* ========== LINE 警告畫面 ========== */
+    #lineWarning {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: #343a40; color: #fff; z-index: 9999; flex-direction: column; 
+      align-items: center; justify-content: center; text-align: center; padding: 20px; box-sizing: border-box;
+    }
+    #lineWarning h1 { color: #ffc107; font-size: 24px; margin-bottom: 15px;}
+    #lineWarning p { font-size: 18px; line-height: 1.6; margin-bottom: 20px;}
+    .instruction-box { background: #fff; color: #333; padding: 15px; border-radius: 8px; font-weight: bold; font-size: 18px;}
+    /* 第三頁與確認頁新增樣式；首頁及閱讀視窗沿用原樣式。 */
+    #company { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 16px; background: #fff; }
+    .field-example { margin: 4px 0 0; color: #68717c; font-size: 13px; }
+    #previewPage { display: none; max-width: 900px; margin: 0 auto; }
+    #previewPage h2 { text-align: center; font-size: 20px; }
+    #previewFrame { display: block; width: 100%; min-height: 85vh; border: 1px solid #ccc; background: #fff; }
+    .preview-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .preview-actions button { flex: 1 1 200px; }
+    .preview-note { color: #555; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<div id="lineWarning">
+  <h1>⚠️ 系統偵測到您正在使用 LINE 開啟</h1>
+  <p>為了確保電子簽名與產出 PDF 的功能正常運作，<br>本系統<b>不支援</b>在 LINE 裡面直接填寫。</p>
+  <div class="instruction-box">
+    👉 請點擊畫面右上角 (或右下角) 的 [⋮] 或 [⇱]<br><br>
+    選擇 <b>「以預設瀏覽器開啟」</b> 或 <b>「用 Safari 開啟」</b><br><br>
+    即可正常進行簽署！
+  </div>
+</div>
+
+<div class="form-container" id="mainApp">
+  <h2>勞工進場安全衛生承諾書</h2>
+  <button type="button" id="btnOpenTerms" class="btn btn-blue" onclick="openTermsModal()">📖 點擊閱讀完整勞工職安進場承諾事項</button>
+
+  <div id="formFields" style="display: none; margin-top: 25px;">
+    <div class="form-group"><label for="company">公司名稱：</label><select id="company" required onchange="toggleOtherCompany()"><option value="">請選擇公司名稱</option><option>巨祥科技有限公司</option><option>英鼎工程行</option><option>鑫順工程行</option><option>昀宗有限公司</option><option>派薩企業社</option><option>瑞通水電工程行</option><option>鈺弘消防工程行</option><option>宥鴻工程有限公司</option><option value="other">其他公司（自行填寫）</option></select><p class="field-example">範例：巨祥科技有限公司；清單沒有時選「其他公司」。</p></div>
+    <div class="form-group" id="otherCompanyGroup" style="display:none;"><label for="otherCompany">新增公司名稱：</label><input type="text" id="otherCompany" maxlength="80" placeholder="範例：○○工程有限公司"></div>
+    <div class="form-group"><label for="jobTitle">職稱：</label><input type="text" id="jobTitle" maxlength="80" placeholder="範例：現場工程師、水電技師" required></div>
+    <div class="form-group"><label for="name">承諾人姓名：</label><input type="text" id="name" maxlength="80" autocomplete="name" placeholder="範例：王小明（請填本人真實姓名）" required></div>
+    <div class="form-group"><label for="idNumber">身分證字號：</label><input type="text" id="idNumber" maxlength="20" autocomplete="off" placeholder="範例：A123456789（請填本人證號）" required></div>
+    <div class="form-group">
+      <label>血型：</label>
+      <div class="segmented-control">
+        <input type="radio" id="bloodA" name="bloodType" value="A" checked><label for="bloodA">A</label>
+        <input type="radio" id="bloodB" name="bloodType" value="B"><label for="bloodB">B</label>
+        <input type="radio" id="bloodO" name="bloodType" value="O"><label for="bloodO">O</label>
+        <input type="radio" id="bloodAB" name="bloodType" value="AB"><label for="bloodAB">AB</label>
+      </div>
+    </div>
+    <div class="form-group"><label for="birthday">生日：</label><input type="date" id="birthday" required><p class="field-example">範例：1990/01/01</p></div>
+    <div class="form-group"><label for="phone">手機號碼：</label><input type="tel" id="phone" inputmode="numeric" pattern="09[0-9]{8}" maxlength="10" placeholder="範例：0912345678" required></div>
+
+    <div class="signature-area">
+      <p style="font-weight: bold; color: #d9534f; text-align: left; font-size: 15px;">本人已詳閱並同意上述勞工職安進場承諾書與個人資料蒐集同意書內容，請簽章：</p>
+      <div id="signaturePreview"></div><br>
+      <button type="button" class="btn-sign" onclick="openSignature()">✍️ 點此簽名</button>
+    </div>
+    <button type="button" class="btn" onclick="preparePrint()">確認並預覽完整文件</button>
+  </div>
+</div>
+
+<footer id="appFooter">版權所有Ⓒ巨祥科技有限公司</footer>
+
+<section id="previewPage" aria-label="完整文件預覽">
+  <h2>請檢查完整文件</h2>
+  <p class="preview-note">請確認公司、個人資料、條款及簽名。確認無誤後再送出，系統才會存入 Google 雲端硬碟與原試算表。</p>
+  <iframe id="previewFrame" title="勞工進場安全衛生承諾書完整文件"></iframe>
+  <div class="preview-actions"><button type="button" class="btn" style="background:#6c757d;" onclick="backToForm()">返回修改</button><button type="button" class="btn btn-blue" onclick="printPreview()">列印預覽</button><button type="button" id="sendButton" class="btn" onclick="submitFinal()">確認無誤，送出並存檔</button></div>
+</section>
+
+<form id="deliveryForm" method="post" action="https://script.google.com/macros/s/AKfycbzdI_jWqkI0Et6LM7mOENB-x103wCNvtXuN4iZ9334WjgV_MSzTgmkMD4XtdDzeH8da/exec" style="display:none;"><input type="hidden" name="payload" id="deliveryPayload"></form>
+
+<div id="termsModal">
+  <div class="terms-modal-container">
+    <div class="terms-modal-header">📄 承諾事項與安全規範</div>
+    <div class="terms-modal-body" id="termsContent">
+      <h4 style="margin-top:0;">00 承諾事項：</h4>
+      <p>1. 進入『鯤鯓安居工地』內除休息區以外，我會戴好安全帽、扣好帽扣並穿著工作鞋。</p>
+      <p>2. 進入工區作業時，我絕對不飲酒，也不攜入含酒精飲料。(包含酒精飲料)</p>
+      <p>3. 進行高架作業時(高度超過兩米時)，我會將穿好安全裝備並將安全帶掛鉤連接至堅固的錨錠點或安全母索上。</p>
+      <p>4. 我絕對遵從指定之出入口進出鯤鯓安居工區，並配合相關作業及出入管制措施。</p>
+      <p>5. 我絕不攜帶『不符合管理規定』及『有缺陷』的設備或工具進『鯤鯓安居工地』，我會遵照施工機具上標示的安全注意事項執行操作。</p>
+      <p>6. 在施工架（包含移動式施工架）上作業時，我絕不使用梯子、合梯或踏凳等從事作業。</p>
+      <p>7. 我會遵守『鯤鯓安居工地』內各項作業管制規定並確實做好安全防護措施。</p>
+      <p>8. 我會遵照管制規定，在我的施工範圍內作業，未經申請許可絕不到其他管制區，且絕不破壞護欄、欄杆及警示帶進入管制區域。</p>
+      <p>9. 電銲時，我絕不私自調整或破壞電銲機保護裝置，並做好安全防護，未做好安全防護，我絕不冒然施工。</p>
+      <p>10. 我絕不隨意進入吊車吊舉範圍或作業中之車輛機械及機具之作業範圍。</p>
+      <p>11. 我會將用電設備接在規定的電源插座上，絕不私自亂接，並定期維修電氣設備。</p>
+      <p>12. 若身體若有不適之現象或有疾病在身，我將確實告知工地負責人、現場作業主管或安衛人員，而不隱匿或勉強進行工作。</p>
+      <p>13. 我在進入密閉（局限、缺氧）空間作業之前，我會做好良好的通風，並依照主管指示完成安全防護措施，並經申請核准後，才進入作業。</p>
+      <p>14. 未經申請核准，我絕不拆除護欄、護蓋、安全網、安全母索、警示帶、施工架踏板、漏電斷路器及自動電擊防止裝置等安全防護裝置或使其失去原有功能。</p>
+      <p>15. 我絕對會遵守『鯤鯓安居工地』安全衛生管理等相關規定。</p>
+      <div class="warning-box">
+        <h4>【違反時之處理】</h4>
+        <p style="font-weight: bold;">1. 現場查證屬實，依『鯤鯓安居』安全衛生管理罰則處罰。</p>
+        <p style="font-weight: bold;">2. 第一次違反者罰鍰三千元，第二次違反者罰鍰雙倍，第三次再犯者將驅逐出場，不許再進場施工。</p>
+        <hr style="border: 0; border-top: 1px dashed #d9534f; margin: 15px 0;">
+        <p><strong>【本人聲明】</strong><br>
+        若違反廠區管理規定，本人願意接受貴公司處罰，絕無異議。<br>
+        同時，為辦理本工程進場管制、緊急聯絡、安全衛生管理及相關法規遵守等目的，依個人資料保護法規定，本人已知悉並同意貴公司蒐集、處理、利用及傳遞予相關協力廠商或主管機關，本表單所填寫之姓名、身分證字號、血型及聯絡方式等個人資料。本人瞭解本人得依個人資料保護法，向貴公司請求查詢、更正或刪除相關個人資料。</p>
+      </div>
+    </div>
+    <div class="terms-modal-footer">
+      <button type="button" id="btnAgreeTerms" disabled onclick="agreeTerms()">👇 請向下滑動閱讀完畢</button>
+    </div>
+  </div>
+</div>
+
+<div id="signatureModal">
+  <canvas id="sigCanvas"></canvas>
+  <div class="modal-btns">
+    <button onclick="clearSignature()">清除重簽</button>
+    <button onclick="confirmSignature()" style="background:#28a745; color:white;">確認簽名</button>
+    <button onclick="closeSignature()" style="background:#dc3545; color:white;">取消</button>
+  </div>
+</div>
+
+<script>
+  // ==========================================
+  // LINE 瀏覽器偵測防呆機制
+  // ==========================================
+  window.onload = function() {
+    var ua = navigator.userAgent || navigator.vendor || window.opera;
+    // 偵測 User Agent 是否包含 "Line"
+    if (ua.indexOf("Line") > -1) {
+      // 隱藏表單主體與頁尾
+      document.getElementById('mainApp').style.display = 'none';
+      document.getElementById('appFooter').style.display = 'none';
+      // 顯示警告畫面
+      document.getElementById('lineWarning').style.display = 'flex';
+    }
+  };
+
+  const termsModal = document.getElementById('termsModal');
+  const termsContent = document.getElementById('termsContent');
+  const btnAgreeTerms = document.getElementById('btnAgreeTerms');
+  const formFields = document.getElementById('formFields');
+  const btnOpenTerms = document.getElementById('btnOpenTerms');
+
+  function openTermsModal() {
+    termsModal.style.display = 'flex';
+    setTimeout(() => { if (termsContent.scrollHeight <= termsContent.clientHeight + 10) unlockAgreeButton(); }, 100);
+  }
+
+  termsContent.addEventListener('scroll', function() {
+    if (termsContent.scrollTop + termsContent.clientHeight >= termsContent.scrollHeight - 10) unlockAgreeButton();
+  });
+
+  function unlockAgreeButton() {
+    btnAgreeTerms.disabled = false;
+    btnAgreeTerms.innerText = '✅ 我已完全閱讀並同意';
+  }
+
+  function agreeTerms() {
+    termsModal.style.display = 'none'; 
+    formFields.style.display = 'block'; 
+    btnOpenTerms.innerText = '✅ 已完成閱讀勞工職安進場承諾事項'; 
+    btnOpenTerms.style.background = '#28a745';
+  }
+
+  const canvas = document.getElementById('sigCanvas');
+  const ctx = canvas.getContext('2d');
+  let isDrawing = false;
+  let signatureDataURL = "";
+  let signatureDrawn = false;
+  let preparedData = null;
+
+  function toggleOtherCompany() {
+    const other = document.getElementById('company').value === 'other';
+    document.getElementById('otherCompanyGroup').style.display = other ? 'block' : 'none';
+    document.getElementById('otherCompany').required = other;
+  }
+
+  function startPosition(e) { isDrawing = true; signatureDrawn = true; draw(e); }
+  function endPosition() { isDrawing = false; ctx.beginPath(); }
+  function draw(e) {
+    if (!isDrawing) return;
+    e.preventDefault(); 
+    let rect = canvas.getBoundingClientRect();
+    let x = (e.clientX || e.touches[0].clientX) - rect.left;
+    let y = (e.clientY || e.touches[0].clientY) - rect.top;
+    ctx.lineTo(x, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y);
+  }
+
+  canvas.addEventListener('mousedown', startPosition); canvas.addEventListener('mouseup', endPosition); canvas.addEventListener('mousemove', draw);
+  canvas.addEventListener('touchstart', startPosition, {passive: false}); canvas.addEventListener('touchstart', function(e){ if(e.touches.length > 1) { e.preventDefault(); } }, {passive: false}); canvas.addEventListener('touchend', endPosition); canvas.addEventListener('touchmove', draw, {passive: false});
+
+  function openSignature() { 
+    document.getElementById('signatureModal').style.display = 'flex'; 
+    signatureDrawn = false;
+    canvas.width = window.innerWidth * 0.95;
+    canvas.height = window.innerHeight * 0.75; 
+    ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = '#000';
+  }
+  
+  function closeSignature() { document.getElementById('signatureModal').style.display = 'none'; }
+  function clearSignature() { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.beginPath(); signatureDataURL = ""; signatureDrawn = false; document.getElementById('signaturePreview').innerHTML = ''; }
+  
+  function confirmSignature() {
+    if (!signatureDrawn) { alert('請先在空白處簽名。'); return; }
+    signatureDataURL = canvas.toDataURL('image/png');
+    document.getElementById('signaturePreview').innerHTML = `<img src="${signatureDataURL}" width="150" height="75" style="object-fit: contain;">`;
+    closeSignature();
+  }
+
+  function preparePrint() {
+    const companyChoice = document.getElementById('company').value;
+    const company = companyChoice === 'other' ? document.getElementById('otherCompany').value.trim() : companyChoice;
+    if(!company || !document.getElementById('jobTitle').value.trim() || !document.getElementById('name').value.trim() || !document.getElementById('idNumber').value.trim() || !document.getElementById('birthday').value || !document.getElementById('phone').checkValidity() || !document.getElementById('phone').value || !signatureDataURL) {
+      alert("⚠️ 請將資料填寫完整並完成簽名！");
+      return;
+    }
+
+    let formData = {
+      company: company,
+      jobTitle: document.getElementById('jobTitle').value.trim(),
+      name: document.getElementById('name').value.trim(),
+      idNumber: document.getElementById('idNumber').value.trim(),
+      bloodType: document.querySelector('input[name="bloodType"]:checked').value,
+      birthday: document.getElementById('birthday').value,
+      phone: document.getElementById('phone').value,
+      signature: signatureDataURL,
+      accepted: true
+    };
+    preparedData = formData;
+    document.getElementById('previewFrame').srcdoc = generatePDF(formData);
+    document.getElementById('mainApp').style.display = 'none';
+    document.getElementById('appFooter').style.display = 'none';
+    document.getElementById('previewPage').style.display = 'block';
+    window.scrollTo(0, 0);
+  }
+
+  function backToForm() {
+    document.getElementById('previewPage').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    document.getElementById('appFooter').style.display = 'block';
+    window.scrollTo(0, 0);
+  }
+
+  function printPreview() { document.getElementById('previewFrame').contentWindow.print(); }
+
+  function submitFinal() {
+    if (!preparedData) return;
+    const button = document.getElementById('sendButton');
+    button.disabled = true;
+    button.textContent = '送出中…';
+    document.getElementById('deliveryPayload').value = JSON.stringify(preparedData);
+    document.getElementById('deliveryForm').submit();
+  }
+
+  function escapeHTML(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function generatePDF(rawData) {
+    const formData = Object.fromEntries(Object.entries(rawData).map(([key, value]) => [key, escapeHTML(value)]));
+    let today = new Date();
+    let tYear = today.getFullYear();
+    let tMonth = today.getMonth() + 1;
+    let tDay = today.getDate();
+
+    let bdVal = formData.birthday;
+    let bYear = '', bMonth = '', bDay = '';
+    if(bdVal) {
+      let bdParts = bdVal.split('-');
+      bYear = bdParts[0];
+      bMonth = bdParts[1];
+      bDay = bdParts[2];
+    }
+
+    let printHTML = `
+    <!DOCTYPE html>
+    <html lang="zh-TW">
+    <head>
+      <meta charset="UTF-8">
+      <title>${formData.name}勞工進場職業安全衛生管理承諾書</title>
+      <style>
+        @page { size: A4 portrait; margin: 0; } 
+        body { background: #fff; margin: 0; padding: 0; -webkit-text-size-adjust: none; text-size-adjust: none; }
+        .page-wrapper { width: 100%; max-width: 210mm; min-height: 280mm; padding: 8mm 15mm; box-sizing: border-box; display: flex; flex-direction: column; font-family: "標楷體", "DFKai-sb", serif; color: #000; }
+        .print-header { display: flex; justify-content: space-between; font-size: 10.5pt; margin-bottom: 5px; font-family: "細明體", "MingLiU", sans-serif;}
+        .print-title { text-align: center; font-size: 17pt; font-weight: bold; margin-bottom: 8px; letter-spacing: 1px;}
+        table { width: 100%; flex-grow: 1; border-collapse: collapse; text-align: center; border: 2px solid #000; }
+        th, td { border: 1px solid #000; padding: 2px 4px; font-size: 11pt;} 
+        .text-left { text-align: left; padding-left: 6px !important;}
+        .violation-cell { vertical-align: top; padding-top: 8px; font-size: 10.5pt; line-height: 1.3;}
+        .bottom-declare { text-align: justify; padding: 5px 8px; font-size: 9pt; border-top: 2px solid #000; line-height: 1.3;}
+        .signatures-row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; font-size: 14pt; padding: 0 10px; height: 50px; }
+        .signatures-row div { width: 33%; text-align: left;}
+        .signature-box { display: flex; align-items: flex-end; width: 40%; }
+        .signature-line { border-bottom: 1px solid #000; flex-grow: 1; text-align: left; height: 45px; position: relative; overflow: visible; }
+        .signature-line img { height: 60px; transform: scale(1.5); transform-origin: bottom left; margin-bottom: -5px; }
+      </style>
+    </head>
+    <body>
+      <div class="page-wrapper">
+        <div class="print-header"><span>工程名稱：台南市南區『鯤鯓安居』社會住宅新建統包工程</span><span>表單編號：G01-64</span></div>
+        <div class="print-title">偕展營造鯤鯓安居-勞工進場職業安全衛生管理承諾書</div>
+        <table>
+          <tr><td width="15%">工程名稱</td><td colspan="5" class="text-left">臺南市南區鯤鯓安居社會住宅新建統包工程</td></tr>
+          <tr><td>公司名稱</td><td width="20%">${formData.company}</td><td width="12%">職稱</td><td width="18%">${formData.jobTitle}</td><td width="15%">承諾人姓名</td><td width="20%">${formData.name}</td></tr>
+          <tr><td>身分證字號</td><td colspan="2">${formData.idNumber}</td><td>承諾日期</td><td colspan="2">${tYear} 年 ${tMonth} 月 ${tDay} 日</td></tr>
+          <tr><td>血型</td><td>${formData.bloodType}</td><td colspan="2" class="text-left">生日：&nbsp;${bYear}&nbsp;年&nbsp;${bMonth}&nbsp;月&nbsp;${bDay}&nbsp;日</td><td>手機號碼</td><td>${formData.phone}</td></tr>
+          <tr><td colspan="6" class="text-left" style="font-weight:bold;">本人承諾遵守下列事項，若有違反，依規定辦理，絕無異議</td></tr>
+          <tr><td colspan="5">00 承諾事項</td><td width="18%">違反時之處理</td></tr>
+          <tr><td colspan="5" class="text-left">1. 進入『鯤鯓安居工地』內除休息區以外，我會戴好安全帽、扣好帽扣並穿著工作鞋。</td><td rowspan="15" class="text-left violation-cell">1. 現場查證屬實，依『鯤鯓安居』安全衛生管理罰則處罰。<br><br>2. 第一次違反者罰鍰三千元，第二次違反者罰鍰雙倍，第三次再犯者將驅逐出場，不許再進場施工。</td></tr>
+          <tr><td colspan="5" class="text-left">2. 進入工區作業時，我絕對不飲酒，也不攜入含酒精飲料。(包含酒精飲料)</td></tr>
+          <tr><td colspan="5" class="text-left">3. 進行高架作業時(高度超過兩米時)，我會將穿好安全裝備並將安全帶掛鉤連接至堅固的錨錠點或安全母索上。</td></tr>
+          <tr><td colspan="5" class="text-left">4. 我絕對遵從指定之出入口進出鯤鯓安居工區，並配合相關作業及出入管制措施。</td></tr>
+          <tr><td colspan="5" class="text-left">5. 我絕不攜帶『不符合管理規定』及『有缺陷』的設備或工具進『鯤鯓安居工地』，我會遵照施工機具上標示的安全注意事項執行操作。</td></tr>
+          <tr><td colspan="5" class="text-left">6. 在施工架（包含移動式施工架）上作業時，我絕不使用梯子、合梯或踏凳等從事作業。</td></tr>
+          <tr><td colspan="5" class="text-left">7. 我會遵守『鯤鯓安居工地』內各項作業管制規定並確實做好安全防護措施。</td></tr>
+          <tr><td colspan="5" class="text-left">8. 我會遵照管制規定，在我的施工範圍內作業，未經申請許可絕不到其他管制區，且絕不破壞護欄、欄杆及警示帶進入管制區域。</td></tr>
+          <tr><td colspan="5" class="text-left">9. 電銲時，我絕不私自調整或破壞電銲機保護裝置，並做好安全防護，未做好安全防護，我絕不冒然施工。</td></tr>
+          <tr><td colspan="5" class="text-left">10. 我絕不隨意進入吊車吊舉範圍或作業中之車輛機械及機具之作業範圍。</td></tr>
+          <tr><td colspan="5" class="text-left">11. 我會將用電設備接在規定的電源插座上，絕不私自亂接，並定期維修電氣設備。</td></tr>
+          <tr><td colspan="5" class="text-left">12. 若身體若有不適之現象或有疾病在身，我將確實告知工地負責人、現場作業主管或安衛人員，而不隱匿或勉強進行工作。</td></tr>
+          <tr><td colspan="5" class="text-left">13. 我在進入密閉（局限、缺氧）空間作業之前，我會做好良好的通風，並依照主管指示完成安全防護措施，並經申請核准後，才進入作業。</td></tr>
+          <tr><td colspan="5" class="text-left">14. 未經申請核准，我絕不拆除護欄、護蓋、安全網、安全母索、警示帶、施工架踏板、漏電斷路器及自動電擊防止裝置等安全防護裝置或使其失去原有功能。</td></tr>
+          <tr><td colspan="5" class="text-left">15. 我絕對會遵守『鯤鯓安居工地』安全衛生管理等相關規定。</td></tr>
+          <tr><td colspan="6" class="bottom-declare">
+            <strong>本人聲明：</strong>若違反廠區管理規定，本人願意接受貴公司處罰，絕無異議。<br>
+            同時，為辦理本工程進場管制、緊急聯絡、安全衛生管理及相關法規遵守等目的，依個人資料保護法規定，本人已知悉並同意貴公司蒐集、處理、利用及傳遞予相關協力廠商或主管機關，本表單所填寫之姓名、身分證字號、血型及聯絡方式等個人資料。本人瞭解本人得依個人資料保護法，向貴公司請求查詢、更正或刪除相關個人資料。<br>
+            此致&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;偕展營造有限公司
+          </td></tr>
+        </table>
+        <div class="signatures-row">
+          <div>工地主任：</div><div>安衛管理人員：</div>
+          <div class="signature-box"><span style="white-space: nowrap;">承諾人簽章：</span><div class="signature-line"><img src="${signatureDataURL}"></div></div>
+        </div>
+      </div>
+    </body>
+    </html>
+    `;
+    return printHTML;
+  }
+</script>
+
+</body>
+</html>
