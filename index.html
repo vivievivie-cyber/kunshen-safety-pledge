@@ -41,6 +41,7 @@
     /* ========== 簽名彈出視窗 ========== */
     #signatureModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 3000; flex-direction: column; align-items: center; justify-content: center; }
     canvas { background: #fff; border-radius: 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+    #sigCanvas { touch-action: none; max-width: 95vw; max-height: 65vh; }
     .modal-btns { margin-top: 20px; display: flex; gap: 15px; }
     .modal-btns button { padding: 12px 25px; font-size: 16px; border-radius: 5px; border: none; cursor: pointer; font-weight: bold;}
     footer { text-align: center; font-size: 12px; color: #777; margin-top: 30px; padding-bottom: 20px; }
@@ -114,7 +115,7 @@
   <h2>請檢查完整文件</h2>
   <p class="preview-note">請確認公司、個人資料、條款及簽名。確認無誤後再送出，系統才會存入 Google 雲端硬碟與原試算表。</p>
   <img id="previewImage" alt="勞工進場安全衛生承諾書完整文件">
-  <div class="preview-actions"><button type="button" class="btn" style="background:#6c757d;" onclick="backToForm()">返回修改</button><button type="button" class="btn btn-blue" onclick="downloadPreview()">下載 PDF 預覽</button><button type="button" id="sendButton" class="btn" onclick="submitFinal()" disabled>後端設定中，暫停送出</button></div>
+  <div class="preview-actions"><button type="button" class="btn" style="background:#6c757d;" onclick="backToForm()">返回修改</button><button type="button" class="btn btn-blue" onclick="downloadPreview()">下載 PDF 預覽</button><button type="button" id="sendButton" class="btn" onclick="submitFinal()">確認無誤，送出並存檔</button></div>
 </section>
 
 <form id="deliveryForm" method="post" action="https://script.google.com/macros/s/AKfycbzdI_jWqkI0Et6LM7mOENB-x103wCNvtXuN4iZ9334WjgV_MSzTgmkMD4XtdDzeH8da/exec" style="display:none;"><input type="hidden" name="payload" id="deliveryPayload"></form>
@@ -215,7 +216,7 @@
   let signatureDrawn = false;
   let preparedData = null;
   let preparedPdf = null;
-  const SUBMISSION_ENABLED = false;
+  const SUBMISSION_ENABLED = true;
 
   function toggleOtherCompany() {
     const other = document.getElementById('company').value === 'other';
@@ -241,8 +242,13 @@
     document.getElementById('signatureModal').style.display = 'flex'; 
     signatureDrawn = false;
     canvas.width = window.innerWidth * 0.95;
-    canvas.height = window.innerHeight * 0.75; 
+    canvas.height = window.innerHeight * 0.65; 
     ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = '#000';
+    if (signatureDataURL) {
+      const previous = new Image();
+      previous.onload = () => { ctx.drawImage(previous, 0, 0, canvas.width, canvas.height); signatureDrawn = true; };
+      previous.src = signatureDataURL;
+    }
   }
   
   function closeSignature() { document.getElementById('signatureModal').style.display = 'none'; }
