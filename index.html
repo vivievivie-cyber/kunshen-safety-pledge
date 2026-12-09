@@ -11,7 +11,7 @@
     .form-container h2 { text-align: center; color: #333; font-size: 20px;}
     .form-group { margin-bottom: 15px; }
     label { display: block; margin-bottom: 5px; font-weight: bold; color: #444;}
-    input[type="text"], input[type="tel"], input[type="date"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 16px; }
+    input[type="text"], input[type="tel"], input[type="date"], input[type="password"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 16px; }
     
     .segmented-control { display: flex; width: 100%; border: 1px solid #007bff; border-radius: 5px; overflow: hidden; }
     .segmented-control input[type="radio"] { display: none; }
@@ -67,6 +67,7 @@
     #successPage { display: none; max-width: 600px; margin: 20px auto; text-align: center; }
     #successPage h2 { color: #168238; }
     #submitError { display: none; color: #b42318; background: #fff1f0; padding: 12px; border-radius: 5px; margin-top: 14px; }
+    #verifyError { display: none; color: #b42318; background: #fff1f0; padding: 12px; border-radius: 5px; margin-top: 14px; }
   </style>
 </head>
 <body>
@@ -81,7 +82,18 @@
   </div>
 </div>
 
-<div class="form-container" id="mainApp">
+<div class="form-container" id="passcodeGate">
+  <h2>勞工進場安全衛生承諾書</h2>
+  <p class="preview-note" style="text-align:center;">請先輸入工地通行碼，驗證通過後即可開始填寫。</p>
+  <div class="form-group">
+    <label for="sitePasscode">工地通行碼：</label>
+    <input type="password" id="sitePasscode" placeholder="請向現場管理人員索取通行碼" autocomplete="off" onkeydown="if(event.key==='Enter'){ verifyPasscode(); }">
+  </div>
+  <p id="verifyError" role="alert"></p>
+  <button type="button" id="verifyButton" class="btn btn-blue" onclick="verifyPasscode()">驗證並進入填寫</button>
+</div>
+
+<div class="form-container" id="mainApp" style="display:none;">
   <h2>勞工進場安全衛生承諾書</h2>
   <button type="button" id="btnOpenTerms" class="btn btn-blue" onclick="openTermsModal()">📖 點擊閱讀完整勞工職安進場承諾事項</button>
 
@@ -183,6 +195,7 @@
     if (ua.indexOf("Line") > -1) {
       // 隱藏表單主體與頁尾
       document.getElementById('mainApp').style.display = 'none';
+      document.getElementById('passcodeGate').style.display = 'none';
       document.getElementById('appFooter').style.display = 'none';
       // 顯示警告畫面
       document.getElementById('lineWarning').style.display = 'flex';
@@ -224,8 +237,38 @@
   let preparedData = null;
   let preparedPdf = null;
   let pendingRequestId = '';
+  let pendingVerifyId = '';
+  let verifyTimer = null;
+  let verifiedPasscode = '';
   let submitTimer = null;
   const SUBMISSION_ENABLED = true;
+
+  function showVerifyError(message) {
+    const error = document.getElementById('verifyError');
+    error.textContent = message;
+    error.style.display = 'block';
+  }
+
+  function verifyPasscode() {
+    if (pendingVerifyId) return;
+    const input = document.getElementById('sitePasscode');
+    const passcode = input.value.trim();
+    if (!passcode) { showVerifyError('請輸入工地通行碼。'); input.focus(); return; }
+    const button = document.getElementById('verifyButton');
+    button.disabled = true;
+    button.textContent = '驗證中…';
+    document.getElementById('verifyError').style.display = 'none';
+    pendingVerifyId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+    document.getElementById('deliveryPayload').value = JSON.stringify({action: 'verify', passcode, clientRequestId: pendingVerifyId});
+    document.getElementById('deliveryForm').submit();
+    verifyTimer = setTimeout(() => {
+      if (!pendingVerifyId) return;
+      pendingVerifyId = '';
+      button.disabled = false;
+      button.textContent = '驗證並進入填寫';
+      showVerifyError('驗證逾時，請確認網路連線後再試。');
+    }, 60000);
+  }
 
   function toggleOtherCompany() {
     const other = document.getElementById('company').value === 'other';
@@ -324,6 +367,7 @@
   function submitFinal() {
     if (!SUBMISSION_ENABLED) { alert('後端設定中，目前暫停送出。'); return; }
     if (!preparedData || !preparedPdf) return;
+    if (!verifiedPasscode) { showSubmitError('通行碼驗證已失效，請重新整理頁面。'); return; }
     const button = document.getElementById('sendButton');
     button.disabled = true;
     button.textContent = '送出中…';
@@ -331,7 +375,7 @@
     pendingRequestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
     const reader = new FileReader();
     reader.onload = () => {
-      document.getElementById('deliveryPayload').value = JSON.stringify({...preparedData, pdf: reader.result, clientRequestId: pendingRequestId});
+      document.getElementById('deliveryPayload').value = JSON.stringify({action: 'submit', ...preparedData, pdf: reader.result, clientRequestId: pendingRequestId, passcode: verifiedPasscode});
       document.getElementById('deliveryForm').submit();
       submitTimer = setTimeout(() => {
         if (!pendingRequestId) return;
@@ -354,9 +398,28 @@
   window.addEventListener('message', function(event) {
     if (!/^https:\/\/(?:script\.google\.com|[a-z0-9-]+-script\.googleusercontent\.com)$/.test(event.origin)) return;
     const result = event.data;
+    if (result && result.type === 'kunshen-pledge-verify' && pendingVerifyId && result.requestId === pendingVerifyId) {
+      clearTimeout(verifyTimer);
+      pendingVerifyId = '';
+      document.getElementById('deliveryPayload').value = '';
+      const button = document.getElementById('verifyButton');
+      button.disabled = false;
+      button.textContent = '驗證並進入填寫';
+      if (result.ok) {
+        verifiedPasscode = document.getElementById('sitePasscode').value.trim();
+        document.getElementById('sitePasscode').value = '';
+        document.getElementById('passcodeGate').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'block';
+        window.scrollTo(0, 0);
+      } else {
+        showVerifyError(result.message || '工地通行碼錯誤，請重新輸入。');
+      }
+      return;
+    }
     if (!result || result.type !== 'kunshen-pledge-result' || result.requestId !== pendingRequestId || !pendingRequestId) return;
     clearTimeout(submitTimer);
     pendingRequestId = '';
+    document.getElementById('deliveryPayload').value = '';
     const button = document.getElementById('sendButton');
     if (result.ok) {
       document.getElementById('previewPage').style.display = 'none';
