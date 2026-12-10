@@ -339,7 +339,19 @@
   
   function confirmSignature() {
     if (!signatureDrawn) { alert('請先在空白處簽名。'); return; }
-    signatureDataURL = canvas.toDataURL('image/png');
+    // [簽名尺寸修正] 簽名圖要貼進名冊試算表，Google 試算表 insertImage 上限為 2MB 且 100 萬像素；
+    // 簽名畫布依視窗大小而定，桌機大視窗會超過 100 萬像素，導致名冊寫入失敗（PDF 也被撤回）。
+    // 這裡把要送後端的簽名圖縮到 1000×600 以內（不影響 PDF，PDF 直接用原始畫布）。
+    const sScale = Math.min(1, 1000 / canvas.width, 600 / canvas.height);
+    if (sScale < 1) {
+      const sc = document.createElement('canvas');
+      sc.width = Math.round(canvas.width * sScale);
+      sc.height = Math.round(canvas.height * sScale);
+      sc.getContext('2d').drawImage(canvas, 0, 0, sc.width, sc.height);
+      signatureDataURL = sc.toDataURL('image/png');
+    } else {
+      signatureDataURL = canvas.toDataURL('image/png');
+    }
     document.getElementById('signaturePreview').innerHTML = `<img src="${signatureDataURL}" width="150" height="75" style="object-fit: contain;">`;
     closeSignature();
   }
@@ -356,7 +368,9 @@
       const img = new Image();
       img.onload = function() {
         const maxWidth = 800;
-        const scale = Math.min(1, maxWidth / img.width);
+        // [證照尺寸修正] 同上：試算表貼圖上限 100 萬像素；直式長照片即使寬度壓到 800 也可能超過，
+        // 故再限制總像素不超過 80 萬。
+        const scale = Math.min(1, maxWidth / img.width, Math.sqrt(800000 / (img.width * img.height)));
         const c = document.createElement('canvas');
         c.width = Math.round(img.width * scale);
         c.height = Math.round(img.height * scale);
@@ -384,8 +398,27 @@
     const emergencyContact = document.getElementById('emergencyContact').value.trim();
     const emergencyPhone = document.getElementById('emergencyPhone').value.trim();
     const companyPhone = document.getElementById('companyPhone').value.trim();
-    if(!company || !document.getElementById('jobTitle').value.trim() || !document.getElementById('name').value.trim() || !idLetter || !/^\d{9}$/.test(idDigits) || !document.getElementById('birthday').value || !document.getElementById('phone').checkValidity() || !document.getElementById('phone').value || !address || !emergencyContact || !emergencyPhone || !/^0\d{8,9}$/.test(emergencyPhone) || (companyPhone && !/^0\d{8,9}$/.test(companyPhone)) || !signatureDataURL) {
-      alert("⚠️ 請將資料填寫完整並完成簽名！");
+    // [驗證提示修正] 逐欄檢查並列出有問題的欄位（不再只顯示籠統訊息），同時捲到第一個有問題的欄位。
+    const problems = [];
+    let firstBadId = '';
+    function bad(id, msg) { problems.push(msg); if (!firstBadId) firstBadId = id; }
+    if (!company) bad(companyChoice === 'other' ? 'otherCompany' : 'company', '公司名稱：請選擇公司（選「其他公司」時請填寫新公司名稱）');
+    if (!document.getElementById('jobTitle').value.trim()) bad('jobTitle', '職稱：尚未填寫');
+    if (!document.getElementById('name').value.trim()) bad('name', '承諾人姓名：尚未填寫');
+    if (!idLetter) bad('idLetter', '身分證字母：尚未選擇');
+    if (!/^\d{9}$/.test(idDigits)) bad('idDigits', '身分證數字：須為 9 位數字（目前 ' + idDigits.length + ' 位）');
+    if (!document.getElementById('birthday').value) bad('birthday', '生日：尚未選擇');
+    const phoneEl = document.getElementById('phone');
+    if (!phoneEl.value || !phoneEl.checkValidity()) bad('phone', '手機號碼：須為 09 開頭、共 10 碼，不含「-」');
+    if (!address) bad('address', '戶籍地址：尚未填寫');
+    if (!emergencyContact) bad('emergencyContact', '緊急聯絡人：尚未填寫');
+    if (!emergencyPhone || !/^0\d{8,9}$/.test(emergencyPhone)) bad('emergencyPhone', '緊急聯絡電話：須為 0 開頭、9 或 10 碼，不含「-」');
+    if (companyPhone && !/^0\d{8,9}$/.test(companyPhone)) bad('companyPhone', '公司配給手機：須為 0 開頭、9 或 10 碼，不含「-」');
+    if (!signatureDataURL) bad('signaturePreview', '簽名：尚未完成簽名（請點「點此簽名」，簽完按「確認簽名」）');
+    if (problems.length) {
+      alert('以下欄位有問題，請修正後再送出：\n• ' + problems.join('\n• '));
+      const badEl = document.getElementById(firstBadId);
+      if (badEl) { badEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (badEl.focus) badEl.focus(); }
       return;
     }
 
