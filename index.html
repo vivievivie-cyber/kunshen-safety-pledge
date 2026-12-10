@@ -68,6 +68,13 @@
     #successPage h2 { color: #168238; }
     #submitError { display: none; color: #b42318; background: #fff1f0; padding: 12px; border-radius: 5px; margin-top: 14px; }
     #verifyError { display: none; color: #b42318; background: #fff1f0; padding: 12px; border-radius: 5px; margin-top: 14px; }
+    /* [整合 v10] 身分證兩段式欄位 */
+    .id-row { display: flex; gap: 8px; }
+    #idLetter { flex: 0 0 110px; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 16px; background: #fff; }
+    #idDigits { flex: 1; min-width: 0; }
+    /* [整合 v10] 證照上傳欄位 */
+    input[type="file"] { width: 100%; box-sizing: border-box; font-size: 16px; }
+    #licensePreview { display: none; max-width: 100%; margin-top: 8px; border: 1px solid #ccc; border-radius: 5px; }
   </style>
 </head>
 <body>
@@ -102,7 +109,8 @@
     <div class="form-group" id="otherCompanyGroup" style="display:none;"><label for="otherCompany">新增公司名稱：</label><input type="text" id="otherCompany" maxlength="80" placeholder="範例：○○工程有限公司"></div>
     <div class="form-group"><label for="jobTitle">職稱：</label><input type="text" id="jobTitle" maxlength="80" placeholder="範例：現場工程師、水電技師" required></div>
     <div class="form-group"><label for="name">承諾人姓名：</label><input type="text" id="name" maxlength="80" autocomplete="name" placeholder="範例：王小明（請填本人真實姓名）" required></div>
-    <div class="form-group"><label for="idNumber">身分證字號：</label><input type="text" id="idNumber" maxlength="20" autocomplete="off" placeholder="範例：A123456789（請填本人證號）" required></div>
+    <!-- [整合 v10] 身分證改為名冊兩段式：字母下拉＋9 位數字 -->
+    <div class="form-group"><label for="idLetter">身分證字號：</label><div class="id-row"><select id="idLetter" required><option value="">字母</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option><option>J</option><option>K</option><option>L</option><option>M</option><option>N</option><option>O</option><option>P</option><option>Q</option><option>R</option><option>S</option><option>T</option><option>U</option><option>V</option><option>W</option><option>X</option><option>Y</option><option>Z</option></select><input type="text" id="idDigits" inputmode="numeric" maxlength="9" placeholder="9 位數字" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g,'')" required></div><p class="field-example">範例：A123456789（字母＋9 位數字）</p></div>
     <div class="form-group">
       <label>血型：</label>
       <div class="segmented-control">
@@ -114,6 +122,14 @@
     </div>
     <div class="form-group"><label for="birthday">生日：</label><input type="date" id="birthday" required><p class="field-example">範例：1990/01/01</p></div>
     <div class="form-group"><label for="phone">手機號碼：</label><input type="tel" id="phone" inputmode="numeric" pattern="09[0-9]{8}" maxlength="10" placeholder="範例：0912345678" required></div>
+    <!-- [整合 v10] 新增名冊欄位 -->
+    <div class="form-group"><label for="address">戶籍地址：</label><input type="text" id="address" maxlength="120" placeholder="例如：台南市北區長榮路四段81號 (同身分證)" required></div>
+    <div class="form-group"><label for="companyPhone">公司配給手機：</label><input type="tel" id="companyPhone" inputmode="numeric" maxlength="10" placeholder="例如：0987654321 (無可留空)"></div>
+    <div class="form-group"><label for="emergencyContact">緊急聯絡人：</label><input type="text" id="emergencyContact" maxlength="120" placeholder="例如：陳大明 (關係：父)" required></div>
+    <div class="form-group"><label for="emergencyPhone">緊急聯絡電話：</label><input type="tel" id="emergencyPhone" inputmode="numeric" maxlength="10" placeholder="例如：0912345678" required></div>
+    <div class="form-group"><label for="safetyTraining">勞安在職訓練：</label><input type="text" id="safetyTraining" maxlength="120" placeholder="例如：一般安全衛生教育訓練 (113.06.04)"></div>
+    <div class="form-group"><label for="safetyCard">職安卡：</label><input type="text" id="safetyCard" maxlength="120" placeholder="例如：證號 113060406 (或填無)"></div>
+    <div class="form-group"><label for="licenseImage">相關證照拍照／上傳：</label><input type="file" id="licenseImage" accept="image/*" onchange="handleLicenseImage(event)"><img id="licensePreview" alt="證照預覽"><p class="field-example">拍照上傳，將壓縮後存入名冊證照資料夾，不會放進承諾書 PDF。</p></div>
 
     <div class="signature-area">
       <p style="font-weight: bold; color: #d9534f; text-align: left; font-size: 15px;">本人已詳閱並同意上述勞工職安進場承諾書與個人資料蒐集同意書內容，請簽章：</p>
@@ -128,16 +144,16 @@
 
 <section id="previewPage" aria-label="完整文件預覽">
   <h2>請檢查完整文件</h2>
-  <p class="preview-note">請確認公司、個人資料、條款及簽名。確認無誤後再送出，系統才會存入 Google 雲端硬碟與原試算表。</p>
+  <p class="preview-note">請確認公司、個人資料、名冊資料、條款及簽名。確認無誤後再送出，系統會建立施工名冊並將承諾書 PDF 存入 Google 雲端硬碟。</p>
   <img id="previewImage" alt="勞工進場安全衛生承諾書完整文件">
   <p id="submitError" role="alert"></p>
   <div class="preview-actions"><button type="button" id="sendButton" class="btn" onclick="submitFinal()">確認無誤，送出並存檔</button><button type="button" class="btn" style="background:#6c757d;" onclick="backToForm()">返回修改</button><button type="button" class="btn btn-blue" onclick="downloadPreview()">下載 PDF 預覽</button></div>
 </section>
 
-<section id="successPage" class="form-container" aria-live="polite"><h2>承諾書已送出並存檔</h2><p>PDF 已存入 Google 雲端硬碟，個人資料已寫入原試算表。</p><button type="button" class="btn btn-blue" onclick="downloadPreview()">下載我的 PDF</button><button type="button" class="btn" style="background:#6c757d;" onclick="location.reload()">填寫另一份</button></section>
+<section id="successPage" class="form-container" aria-live="polite"><h2>承諾書已送出並存檔</h2><p>施工名冊已建立，承諾書 PDF 已存入 Google 雲端硬碟。</p><button type="button" class="btn btn-blue" onclick="downloadPreview()">下載我的 PDF</button><button type="button" class="btn" style="background:#6c757d;" onclick="location.reload()">填寫另一份</button></section>
 
 <iframe id="deliveryFrame" name="deliveryFrame" title="送出結果" style="display:none;"></iframe>
-<form id="deliveryForm" method="post" target="deliveryFrame" action="https://script.google.com/macros/s/AKfycbzdI_jWqkI0Et6LM7mOENB-x103wCNvtXuN4iZ9334WjgV_MSzTgmkMD4XtdDzeH8da/exec" style="display:none;"><input type="hidden" name="payload" id="deliveryPayload"></form>
+<form id="deliveryForm" method="post" target="deliveryFrame" action="https://script.google.com/macros/s/AKfycbxVF-mfoo6lfOYt2pbWQPcg-pzzXN-qmYyjzkYxTQ6ZzcZQcveUgN-e1NCPUVgSox7Hlw/exec" style="display:none;"><input type="hidden" name="payload" id="deliveryPayload"></form>
 
 <div id="termsModal">
   <div class="terms-modal-container">
@@ -313,10 +329,47 @@
     closeSignature();
   }
 
+  // [整合 v10] 證照壓縮（最寬 800px、JPEG 0.8），只進名冊流程，不進承諾書 PDF；未選檔則為空字串。
+  let compressedCertDataUrl = '';
+  function handleLicenseImage(event) {
+    const file = event.target.files && event.target.files[0];
+    const preview = document.getElementById('licensePreview');
+    if (!file) { compressedCertDataUrl = ''; preview.style.display = 'none'; preview.src = ''; return; }
+    if (!file.type || file.type.indexOf('image/') !== 0) { alert('請上傳圖片檔案。'); event.target.value = ''; compressedCertDataUrl = ''; preview.style.display = 'none'; preview.src = ''; return; }
+    const reader = new FileReader();
+    reader.onload = function() {
+      const img = new Image();
+      img.onload = function() {
+        const maxWidth = 800;
+        const scale = Math.min(1, maxWidth / img.width);
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        compressedCertDataUrl = c.toDataURL('image/jpeg', 0.8);
+        preview.src = compressedCertDataUrl;
+        preview.style.display = 'block';
+      };
+      img.onerror = function() { alert('證照圖片讀取失敗，請重新選擇。'); event.target.value = ''; compressedCertDataUrl = ''; preview.style.display = 'none'; preview.src = ''; };
+      img.src = reader.result;
+    };
+    reader.onerror = function() { alert('證照圖片讀取失敗，請重新選擇。'); event.target.value = ''; compressedCertDataUrl = ''; };
+    reader.readAsDataURL(file);
+  }
+
   async function preparePrint() {
     const companyChoice = document.getElementById('company').value;
     const company = companyChoice === 'other' ? document.getElementById('otherCompany').value.trim() : companyChoice;
-    if(!company || !document.getElementById('jobTitle').value.trim() || !document.getElementById('name').value.trim() || !document.getElementById('idNumber').value.trim() || !document.getElementById('birthday').value || !document.getElementById('phone').checkValidity() || !document.getElementById('phone').value || !signatureDataURL) {
+    // [整合 v10] 身分證兩段式組合值
+    const idLetter = document.getElementById('idLetter').value;
+    const idDigits = document.getElementById('idDigits').value.trim();
+    const fullId = idLetter + idDigits;
+    // [整合 v10] 新增名冊必填欄位驗證
+    const address = document.getElementById('address').value.trim();
+    const emergencyContact = document.getElementById('emergencyContact').value.trim();
+    const emergencyPhone = document.getElementById('emergencyPhone').value.trim();
+    const companyPhone = document.getElementById('companyPhone').value.trim();
+    if(!company || !document.getElementById('jobTitle').value.trim() || !document.getElementById('name').value.trim() || !idLetter || !/^\d{9}$/.test(idDigits) || !document.getElementById('birthday').value || !document.getElementById('phone').checkValidity() || !document.getElementById('phone').value || !address || !emergencyContact || !emergencyPhone || !/^0\d{8,9}$/.test(emergencyPhone) || (companyPhone && !/^0\d{8,9}$/.test(companyPhone)) || !signatureDataURL) {
       alert("⚠️ 請將資料填寫完整並完成簽名！");
       return;
     }
@@ -325,12 +378,21 @@
       company: company,
       jobTitle: document.getElementById('jobTitle').value.trim(),
       name: document.getElementById('name').value.trim(),
-      idNumber: document.getElementById('idNumber').value.trim(),
+      idNumber: fullId,
       bloodType: document.querySelector('input[name="bloodType"]:checked').value,
       birthday: document.getElementById('birthday').value,
       phone: document.getElementById('phone').value,
       signature: signatureDataURL,
-      accepted: true
+      accepted: true,
+      // [整合 v10] 名冊對應欄位（隨 preparedData 帶入送出 payload）
+      birthDate: document.getElementById('birthday').value,
+      personalPhone: document.getElementById('phone').value,
+      address: address,
+      companyPhone: companyPhone,
+      emergencyContact: emergencyContact,
+      emergencyPhone: emergencyPhone,
+      safetyTraining: document.getElementById('safetyTraining').value.trim(),
+      safetyCard: document.getElementById('safetyCard').value.trim()
     };
     try {
       const result = await createPledgePDF(formData, canvas);
@@ -375,7 +437,11 @@
     pendingRequestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
     const reader = new FileReader();
     reader.onload = () => {
-      document.getElementById('deliveryPayload').value = JSON.stringify({action: 'submit', ...preparedData, pdf: reader.result, clientRequestId: pendingRequestId, passcode: verifiedPasscode});
+      // [整合 v10] 名冊後端所需對應欄位：'other' 時 companyName 為 'new'（後端據此建新工作表）
+      const companyChoice = document.getElementById('company').value;
+      const companyName = companyChoice === 'other' ? 'new' : companyChoice;
+      const newCompanyName = companyChoice === 'other' ? document.getElementById('otherCompany').value.trim() : '';
+      document.getElementById('deliveryPayload').value = JSON.stringify({action: 'submit', ...preparedData, pdf: reader.result, clientRequestId: pendingRequestId, passcode: verifiedPasscode, companyName: companyName, newCompanyName: newCompanyName, idLetter: document.getElementById('idLetter').value, idDigits: document.getElementById('idDigits').value.trim(), signatureBase64: signatureDataURL, imageBase64: compressedCertDataUrl || ''});
       document.getElementById('deliveryForm').submit();
       submitTimer = setTimeout(() => {
         if (!pendingRequestId) return;
