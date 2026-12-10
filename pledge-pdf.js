@@ -1,6 +1,8 @@
 /* One-page A4 PDF based on the sanitized source form. No third-party runtime. */
 (function () {
-  const W = 1191, H = 1684, PT_W = 595.2756, PT_H = 841.8898;
+  const W = 1191, H = 1684, SCALE = 2, PT_W = 595.2756, PT_H = 841.8898;
+  // [解析度 v2] 畫布以 SCALE 倍繪製（2382×3368，約 288 DPI），填入文字與簽名清晰；
+  // 底稿 pledge-template.png 本身為 1191×1684，放大後不會更清晰，整頁要再銳利需換高解析底稿。
   const template = new Image();
   template.src = './pledge-template.png';
 
@@ -67,7 +69,7 @@
     const stream = `q\n${PT_W} 0 0 ${PT_H} 0 0 cm\n/Im1 Do\nQ\n`;
     addObject(4, `<< /Length ${bytes(stream).length} >>\nstream\n${stream}endstream`);
     offsets[5] = length;
-    const prefix = bytes(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
+    const prefix = bytes(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W * SCALE} /Height ${H * SCALE} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
     const suffix = bytes('\nendstream\nendobj\n');
     chunks.push(prefix, jpeg, suffix); length += prefix.length + jpeg.length + suffix.length;
     const xref = length;
@@ -79,8 +81,9 @@
   window.createPledgePDF = async function (data, signatureCanvas) {
     await loaded();
     const page = document.createElement('canvas');
-    page.width = W; page.height = H;
+    page.width = W * SCALE; page.height = H * SCALE;
     const ctx = page.getContext('2d');
+    ctx.scale(SCALE, SCALE);
     ctx.drawImage(template, 0, 0, W, H);
     field(ctx, data.company, 130.7, 225.3, 136.3, 10.3);
     field(ctx, data.jobTitle, 283.8, 368.8, 136.3, 10.3);

@@ -68,6 +68,13 @@
     #successPage h2 { color: #168238; }
     #submitError { display: none; color: #b42318; background: #fff1f0; padding: 12px; border-radius: 5px; margin-top: 14px; }
     #verifyError { display: none; color: #b42318; background: #fff1f0; padding: 12px; border-radius: 5px; margin-top: 14px; }
+    /* [上傳等待] 送出時的全螢幕等待視窗（不可關閉，避免重複送出） */
+    #uploadOverlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 4000; flex-direction: column; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+    .upload-card { background: #fff; width: 100%; max-width: 420px; border-radius: 10px; padding: 30px 20px; text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+    .upload-spinner { width: 48px; height: 48px; margin: 0 auto 20px; border: 5px solid #e3e3e3; border-top: 5px solid #007bff; border-radius: 50%; animation: upload-spin 1s linear infinite; }
+    @keyframes upload-spin { to { transform: rotate(360deg); } }
+    .upload-title { font-size: 20px; font-weight: bold; color: #333; margin-bottom: 10px; }
+    .upload-sub { font-size: 15px; color: #666; line-height: 1.6; }
     /* [整合 v10] 身分證兩段式欄位 */
     .id-row { display: flex; gap: 8px; }
     #idLetter { flex: 0 0 110px; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 16px; background: #fff; }
@@ -151,6 +158,14 @@
 </section>
 
 <section id="successPage" class="form-container" aria-live="polite"><h2>承諾書已送出並存檔</h2><p>施工名冊已建立，承諾書 PDF 已存入 Google 雲端硬碟。</p><button type="button" class="btn btn-blue" onclick="downloadPreview()">下載我的 PDF</button><button type="button" class="btn" style="background:#6c757d;" onclick="location.reload()">填寫另一份</button></section>
+
+<div id="uploadOverlay" role="alert" aria-live="assertive">
+  <div class="upload-card">
+    <div class="upload-spinner"></div>
+    <div class="upload-title">正在傳送檔案，請耐心等候…</div>
+    <div class="upload-sub">約需 10–15 秒，請勿關閉或重新整理頁面</div>
+  </div>
+</div>
 
 <iframe id="deliveryFrame" name="deliveryFrame" title="送出結果" style="display:none;"></iframe>
 <form id="deliveryForm" method="post" target="deliveryFrame" action="https://script.google.com/macros/s/AKfycbxVF-mfoo6lfOYt2pbWQPcg-pzzXN-qmYyjzkYxTQ6ZzcZQcveUgN-e1NCPUVgSox7Hlw/exec" style="display:none;"><input type="hidden" name="payload" id="deliveryPayload"></form>
@@ -426,6 +441,14 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   }
 
+  /* [上傳等待] 送出時顯示全螢幕等待視窗，收到結果（成功／失敗／逾時）再關掉 */
+  function showUploadOverlay() {
+    document.getElementById('uploadOverlay').style.display = 'flex';
+  }
+  function hideUploadOverlay() {
+    document.getElementById('uploadOverlay').style.display = 'none';
+  }
+
   function submitFinal() {
     if (!SUBMISSION_ENABLED) { alert('後端設定中，目前暫停送出。'); return; }
     if (!preparedData || !preparedPdf) return;
@@ -433,6 +456,7 @@
     const button = document.getElementById('sendButton');
     button.disabled = true;
     button.textContent = '送出中…';
+    showUploadOverlay();
     document.getElementById('submitError').style.display = 'none';
     pendingRequestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
     const reader = new FileReader();
@@ -447,10 +471,11 @@
         if (!pendingRequestId) return;
         pendingRequestId = '';
         button.textContent = '尚未收到存檔確認';
+        hideUploadOverlay();
         showSubmitError('尚未收到存檔確認，請先聯絡管理人員確認，避免重複送出。');
       }, 180000);
     };
-    reader.onerror = () => { pendingRequestId = ''; button.disabled = false; button.textContent = '確認無誤，送出並存檔'; showSubmitError('PDF 讀取失敗，請重試。'); };
+    reader.onerror = () => { pendingRequestId = ''; hideUploadOverlay(); button.disabled = false; button.textContent = '確認無誤，送出並存檔'; showSubmitError('PDF 讀取失敗，請重試。'); };
     reader.readAsDataURL(preparedPdf);
   }
 
@@ -484,6 +509,7 @@
     }
     if (!result || result.type !== 'kunshen-pledge-result' || result.requestId !== pendingRequestId || !pendingRequestId) return;
     clearTimeout(submitTimer);
+    hideUploadOverlay();
     pendingRequestId = '';
     document.getElementById('deliveryPayload').value = '';
     const button = document.getElementById('sendButton');
